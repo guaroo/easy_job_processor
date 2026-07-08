@@ -1,0 +1,50 @@
+services:
+  jobsdb:
+    image: postgres:18-alpine
+    environment:
+      - POSTGRES_DB=jobs
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - "jobsdb-data:/var/lib/postgresql/data"
+  
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: .
+      dockerfile: ./services/api/Dockerfile
+    environment:
+      - POSTGRES_URL=jdbc:postgresql://jobsdb:5432/jobs
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - REDIS_HOST=redis
+    depends_on:
+      - jobsdb
+      - redis
+    ports:
+      - "8888:8888"
+
+  worker:
+    build:
+      context: .
+      dockerfile: ./services/worker/Dockerfile
+    environment:
+      - POSTGRES_URL=jdbc:postgresql://jobsdb:5432/jobs
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - REDIS_HOST=redis
+    depends_on:
+      - jobsdb
+      - redis
+    ports:
+      - "8889:8889"
+
+
+volumes:
+  jobsdb-data:
